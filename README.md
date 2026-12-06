@@ -14,14 +14,6 @@ is implemented twice and cross-checked: `checker.py` (backwards, weakest precond
 `explorer.py` (forwards, BFS) must agree on every CLI call, and `compare.py` makes them agree
 on thousands of random programs.
 
-## Status: skeleton
-
-The design is complete; the code is not. Every function has its full docstring and a
-`# How to implement:` comment, then `raise NotImplementedError("TODO(XX): ...")`; every test
-calls `pytest.skip("TODO(XX): ...")`. `python -m pytest -rs` lists the remaining work. The 32
-examples, configuration and `docs/` are done; the expected outputs still
-need a blind re-derivation ([docs/evaluation.md](docs/evaluation.md) section 7).
-
 ## Quick start
 
 Python 3.9+. No runtime dependencies; development needs pytest and ruff. Run everything from
@@ -92,12 +84,3 @@ b ::= True | False | done(t) | maybe() | not b | b and b | b or b
 Each token is `idle`, `fly(x)` (send of `x` in flight) or `fin(x)` (NIC done, not yet waited).
 The NIC may finish any in-flight send before every action and test. Data is abstracted away,
 so a program that is safe only because of its data may be reported UNSAFE.
-
-## Repository layout
-
-```text
-cereal/       lang (parser) -> model (states, Table 3) -> checker / explorer -> cli / compare
-tests/        unit tests, goldens, random agreement, style checks, mutation study
-examples/     table/ (proposal examples), extra/, coverage/: programs + hand-written .expected
-docs/         semantics.md, evaluation.md, demo.md
-```
