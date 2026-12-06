@@ -13,21 +13,17 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest>=7", "ruff>=0.4"]
 
-[project.scripts]
-cereal = "cereal.cli:main"
-
 [tool.setuptools]
 packages = ["cereal"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]    
-pythonpath = ["."]      
-addopts = "-ra"                
+testpaths = ["tests"]
+pythonpath = ["."]
 
 [tool.ruff]
 line-length = 100
 target-version = "py39"
-extend-exclude = ["examples"]   
+extend-exclude = ["examples"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B"]

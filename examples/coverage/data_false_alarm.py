@@ -5,5 +5,4 @@ else:
     pass
 if i < n:
     x = 1
-# Why: the same data condition is read as two independent maybe() tests (proposal Section 5 false
-#   alarm); notes for lines 2 and 6 go to stderr.
+# Why: i < n is read as maybe() each time, so the two tests may differ (a false alarm).

@@ -9,55 +9,22 @@ small subset of Python and checks, for every possible NIC timing, two rules:
 - **Rule 1**: never write a buffer while a send of it may still be in flight.
 - **Rule 2**: never start a send with a token whose previous send may still be in flight.
 
-It answers `SAFE`, or `UNSAFE` with the broken rule and a shortest failing run. The semantics
-is implemented twice and cross-checked: `checker.py` (backwards, weakest preconditions) and
-`explorer.py` (forwards, BFS) must agree on every CLI call, and `compare.py` makes them agree
-on thousands of random programs.
+It prints `SAFE`, or `UNSAFE` with the broken rule and a shortest failing run.
 
 ## Quick start
 
-Python 3.9+. No runtime dependencies; development needs pytest and ruff. Run everything from
-the repository root.
+Python 3.9+, no runtime dependencies. Run everything from the repository root.
 
 ```bash
-python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
-python -m pytest                          # the one command: unit tests, goldens, agreement, style
-python -m cereal.cli examples/table/B.py
+python -m pytest                                    # all tests and examples
+python -m cereal.cli examples                       # the answer for every example
+python -m cereal.cli examples/table/W.py --trace    # one program, step by step
+python -m cereal.compare --n 2000 --seed 0          # checker against explorer
 ```
 
-On Windows use `py` instead of `python`. CI runs the same on Windows and Linux (Python 3.9 and
-3.12), plus `ruff check .` and `python -m cereal.cli examples --check`.
-
-## Usage
-
 ```text
-python -m cereal.cli PATH [PATH ...] [--trace] [--check] [--wp] [--stats]
-```
-
-| Option | Meaning |
-|---|---|
-| `PATH` | a file, a directory (all `*.py` below it) or a quoted glob such as `"examples/*/*.py"` |
-| `--trace` | print the failing run step by step, with the state after each step |
-| `--check` | compare each output with its `.expected` file; cannot be combined with other options |
-| `--wp` | (P2) print the safe start states wp(P, S) |
-| `--stats` | (P2) print state count, fixpoint rounds and explored configurations |
-
-stdout holds exactly one line per file; notes and error details go to stderr.
-
-| Output | Exit code |
-|---|---|
-| `SAFE` | 0 |
-| `UNSAFE (rule N), run L1, L2, ...` | 1 |
-| `REJECTED line N: <category>` / usage or read error | 2 |
-| `INTERNAL ERROR: <text>` (the two tools disagree, or a crash) | 3 |
-| `--check` found a mismatch | 4 |
-
-A run lists line numbers and `NIC t` steps (the NIC finishes send `t`). With several files,
-each line is prefixed with its path and the exit code is the maximum.
-
-```text
-$ python -m cereal.cli examples/table/W.py --trace    # t = send(x) / u = send(x) / wait(t) / x = 1
+$ python -m cereal.cli examples/table/W.py --trace
 UNSAFE (rule 1), run 1, 2, NIC t, 3, 4
 0. start -> t=idle u=idle
 1. line 1: t = send(x) -> t=fly(x) u=idle
@@ -67,20 +34,33 @@ UNSAFE (rule 1), run 1, 2, NIC t, 3, 4
 5. line 4: x = 1 -> ERROR (rule 1): x is written while u=fly(x)
 ```
 
+A run lists line numbers and `NIC t` steps, in which the NIC finishes send `t`. A `pass` is not a
+step. The exit code is 0 for `SAFE`, 1 for `UNSAFE` and 2 for a program that is rejected.
+
 ## The language
 
-The normative definition is [docs/semantics.md](docs/semantics.md).
-
 ```text
-s ::= x = e | t = send(x) | wait(t) | pass | s; s | if b: s else: s | while b: s
+s ::= x = e | t = send(x) | wait(t) | pass | if b: s else: s | while b: s
 b ::= True | False | done(t) | maybe() | not b | b and b | b or b
 ```
 
-- One program point per line; a name is either a token or a buffer, never both.
-- Any other condition (`i < n`) is read as `maybe()` with a note on stderr.
-- `send`/`wait` only as their own statements; everything else (`for`, `def`, `+=`, ...) is
-  rejected.
+Any other condition (`i < n`) is read as `maybe()`. `else` is optional and `elif` works. A name is
+either a token or a buffer, and a condition can test each token once. Everything else (`for`,
+`def`, `+=`, a `send`, `wait` or `done` inside another expression, ...) is rejected.
 
-Each token is `idle`, `fly(x)` (send of `x` in flight) or `fin(x)` (NIC done, not yet waited).
-The NIC may finish any in-flight send before every action and test. Data is abstracted away,
-so a program that is safe only because of its data may be reported UNSAFE.
+Each token is `idle`, `fly(x)` (a send of `x` is in flight) or `fin(x)` (the NIC is done with `x`,
+but the program has not waited yet). The NIC may finish any send in flight before every action and
+every test. Data is ignored, so a program that is safe only because of its data may be reported
+`UNSAFE`.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `cereal/lang.py` | parses a program into an AST with line numbers |
+| `cereal/model.py` | states, actions, tests and NIC steps, shared by both tools |
+| `cereal/checker.py` | weakest preconditions, backwards: answers yes or no |
+| `cereal/explorer.py` | breadth-first search, forwards: finds a shortest failing run |
+| `cereal/cli.py` | runs both tools on a program and prints the answer |
+| `cereal/compare.py` | runs both tools on random programs; they must agree |
+| `docs/evaluation.md` | what the tests, the examples and the random programs check |

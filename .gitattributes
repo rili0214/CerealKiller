@@ -1,3 +1,1 @@
-# Normalize line endings: LF in the repository and in every checkout.
-# One pattern per line -- git ignores a line that lists several patterns.
 * text=auto eol=lf

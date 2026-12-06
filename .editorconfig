@@ -1,4 +1,3 @@
-# Editor settings shared by the team. Prevents BOMs, CRLF and GBK files on Windows.
 root = true
 
 [*]
