@@ -74,7 +74,8 @@ class Cond:
 
     ``op`` names the kind of condition and ``args`` holds its arguments:
     ("const", (True,)), ("done", ("t",)), ("maybe", ()), ("not", (c,)),
-    ("and", (c1, c2, ...)) or ("or", (c1, c2, ...)), where each c is a Cond
+    ("and", (c1, c2, ...)) or ("or", (c1, c2, ...)), where each c is a Cond.
+
     Attributes:
         op: The kind of condition.
         args: The arguments of the condition.
