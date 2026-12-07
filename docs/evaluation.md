@@ -4,7 +4,7 @@ Run everything from the repository root.
 
 ## 1. Tests
 
-`python -m pytest` use this to run.
+Run all tests with `python -m pytest`.
 
 | Test file | What it checks |
 |---|---|
