@@ -4,7 +4,7 @@ Run everything from the repository root.
 
 ## 1. Tests
 
-`python -m pytest` use thios to run.
+`python -m pytest` use this to run.
 
 | Test file | What it checks |
 |---|---|
