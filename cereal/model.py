@@ -10,9 +10,9 @@ from cereal.lang import Send, Write
 
 
 class RuleError(Exception):
-    def __init__(self, rule, why):
+    def __init__(self, rule_num, why):
         super().__init__(why)
-        self.rule = rule
+        self.rule_num = rule_num
 
 
 class Model:
@@ -26,8 +26,11 @@ class Model:
         return tuple(status if t == token else old for t, old in zip(self.tokens, s))
 
     def nic_steps(self, s):
-        return [(t, self.update(s, t, "fin" + status[3:]))
-                for t, status in zip(self.tokens, s) if status.startswith("fly")]
+        return [
+            (t, self.update(s, t, "fin" + status[3:]))
+            for t, status in zip(self.tokens, s)
+            if status.startswith("fly")
+        ]
 
     def action(self, stmt, s):
         if isinstance(stmt, Write):
