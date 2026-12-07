@@ -205,11 +205,11 @@ class _Parser:
         """
         return tuple(self.stmt(n) for n in nodes if not isinstance(n, ast.Pass))
 
-    def stmt(self, n):
+    def stmt(self, node):
         """Converts an AST node into a statement in the language.
 
         Args:
-            n: An AST statement node that isn't Pass.
+            node: An AST statement node that isn't Pass.
 
         Returns:
             The corresponding statement in the language.
@@ -217,29 +217,36 @@ class _Parser:
         Raises:
             LangError: For unsupported statements or invalid constructs.
         """
-        if isinstance(n, ast.If):
-            return If(n.lineno, self.cond(n.test, set()), self.block(n.body), self.block(n.orelse))
-        if isinstance(n, ast.While) and not n.orelse:
-            return While(n.lineno, self.cond(n.test, set()), self.block(n.body))
-        if isinstance(n, ast.Expr) and _is_call(n.value, "wait"):
-            return Wait(n.lineno, self.name(n.value.args[0], "token"))
-        if isinstance(n, ast.Assign) and len(n.targets) == 1:
-            if _is_call(n.value, "send"):
+        if isinstance(node, ast.If):
+            return If(
+                node.lineno,
+                self.cond(node.test, set()),
+                self.block(node.body),
+                self.block(node.orelse),
+            )
+        if isinstance(node, ast.While) and not node.orelse:
+            return While(node.lineno, self.cond(node.test, set()), self.block(node.body))
+        if isinstance(node, ast.Expr) and _is_call(node.value, "wait"):
+            return Wait(node.lineno, self.name(node.value.args[0], "token"))
+        if isinstance(node, ast.Assign) and len(node.targets) == 1:
+            if _is_call(node.value, "send"):
                 return Send(
-                    n.lineno, self.name(n.targets[0], "token"), self.name(n.value.args[0], "buffer")
+                    node.lineno,
+                    self.name(node.targets[0], "token"),
+                    self.name(node.value.args[0], "buffer"),
                 )
-            _check_plain(n.value)
-            return Write(n.lineno, self.name(n.targets[0], "buffer"))
-        raise LangError(n.lineno, "unsupported statement")
+            _check_plain(node.value)
+            return Write(node.lineno, self.name(node.targets[0], "buffer"))
+        raise LangError(node.lineno, "unsupported statement")
 
-    def cond(self, n, used):
+    def cond(self, node, used):
         """Converts an AST node into a condition in the language.
 
         `True`, `False`, `done(t)`, `not`, `and`, and `or` are kept.
         All other expressions are read as `maybe()`.
 
         Args:
-            n: An AST expression node.
+            node: An AST expression node.
             used: Tokens already tested by `done()` in this condition.
                 Each token can only be tested once in a condition.
 
@@ -252,20 +259,20 @@ class _Parser:
                 contains send, wait, done or :=.
 
         """
-        if isinstance(n, ast.Constant) and isinstance(n.value, bool):
-            return Cond("const", (n.value,))
-        if _is_call(n, "done"):
-            token = self.name(n.args[0], "token")
+        if isinstance(node, ast.Constant) and isinstance(node.value, bool):
+            return Cond("const", (node.value,))
+        if _is_call(node, "done"):
+            token = self.name(node.args[0], "token")
             if token in used:
-                raise LangError(n.lineno, f"{token} is tested twice in one condition")
+                raise LangError(node.lineno, f"{token} is tested twice in one condition")
             used.add(token)
             return Cond("done", (token,))
-        if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.Not):
-            return Cond("not", (self.cond(n.operand, used),))
-        if isinstance(n, ast.BoolOp):
-            op = "and" if isinstance(n.op, ast.And) else "or"
-            return Cond(op, tuple(self.cond(v, used) for v in n.values))
-        _check_plain(n)
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+            return Cond("not", (self.cond(node.operand, used),))
+        if isinstance(node, ast.BoolOp):
+            op = "and" if isinstance(node.op, ast.And) else "or"
+            return Cond(op, tuple(self.cond(v, used) for v in node.values))
+        _check_plain(node)
         return Cond("maybe")
 
 
