@@ -56,36 +56,36 @@ class Model:
         self.states = frozenset(product(statuses, repeat=len(self.tokens)))
         self.start = ("idle",) * len(self.tokens)
 
-    def update(self, s, token, status):
+    def update(self, state, token, new_status):
         """Returns a copy of a state with one token's status changed.
 
         Args:
-            s: The original state.
+            state: The original state.
             token: The token whose status will be changed.
-            status: The token's new status.
+            new_status: The token's new status.
 
         Returns:
             tuple: New state with the token's new status. `s` itself is not changed.
         """
-        return tuple(status if t == token else old for t, old in zip(self.tokens, s))
+        return tuple(new_status if t == token else old for t, old in zip(self.tokens, state))
 
-    def nic_steps(self, s):
+    def nic_steps(self, state):
         """Lists the states the NIC can reach from s in one step.
 
         Args:
-            s: The current state.
+            state: The current state.
 
         Returns:
             list: One (token, new state) pair for each token in flight.
                 Empty if no send is in flight.
         """
         return [
-            (t, self.update(s, t, "fin" + status[3:]))
-            for t, status in zip(self.tokens, s)
+            (t, self.update(state, t, "fin" + status[3:]))
+            for t, status in zip(self.tokens, state)
             if status.startswith("fly")
         ]
 
-    def action(self, stmt, s):
+    def action(self, stmt, state):
         """Returns the states that can be reached from s by executing stmt.
 
         Write leaves the state unchanged.
@@ -94,7 +94,7 @@ class Model:
 
         Args:
             stmt: A Write, Send, or Wait statement.
-            s: The current state.
+            state: The current state.
 
         Returns:
             list: The states after the action: one state, or an empty list
@@ -105,19 +105,19 @@ class Model:
                 sending. Rule 2 if a Send uses a token that is still in flight.
         """
         if isinstance(stmt, Write):
-            for t, status in zip(self.tokens, s):
+            for t, status in zip(self.tokens, state):
                 if status == f"fly({stmt.buf})":
                     raise RuleError(1, f"{stmt.buf} is written while {t}={status}")
-            return [s]
-        status = s[self.tokens.index(stmt.token)]
+            return [state]
+        status = state[self.tokens.index(stmt.token)]
         flying = status.startswith("fly")
         if isinstance(stmt, Send):
             if flying:
                 raise RuleError(2, f"{stmt.token} is reused while {stmt.token}={status}")
-            return [self.update(s, stmt.token, f"fly({stmt.buf})")]
-        return [] if flying else [self.update(s, stmt.token, "idle")]
+            return [self.update(state, stmt.token, f"fly({stmt.buf})")]
+        return [] if flying else [self.update(state, stmt.token, "idle")]
 
-    def values(self, cond, s):
+    def values(self, condition, state):
         """Returns every value a condition can take in state s.
 
         Args:
@@ -128,14 +128,14 @@ class Model:
             set: Every value the condition can take in state s: `{True}`, `{False}`,
             or `{True, False}`.
         """
-        if cond.op == "const":
-            return {cond.args[0]}
-        if cond.op == "maybe":
+        if condition.op == "const":
+            return {condition.args[0]}
+        if condition.op == "maybe":
             return {True, False}
-        if cond.op == "done":
-            return {not s[self.tokens.index(cond.args[0])].startswith("fly")}
-        parts = [self.values(c, s) for c in cond.args]
-        if cond.op == "not":
+        if condition.op == "done":
+            return {not state[self.tokens.index(condition.args[0])].startswith("fly")}
+        parts = [self.values(c, state) for c in condition.args]
+        if condition.op == "not":
             return {not v for v in parts[0]}
-        combine = all if cond.op == "and" else any
+        combine = all if condition.op == "and" else any
         return {combine(choice) for choice in product(*parts)}
