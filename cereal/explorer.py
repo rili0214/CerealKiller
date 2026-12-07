@@ -32,7 +32,7 @@ def explore(block, start, m):
             steps = _steps(rest, s, m)
         except RuleError as err:
             path = _path(parent, config) + [(rest[0].line, None)]
-            return Failure(err.rule, str(err), path), finals
+            return Failure(err.rule_num, str(err), path), finals
         for label, after in steps:
             if after not in parent:
                 parent[after] = (config, label)
