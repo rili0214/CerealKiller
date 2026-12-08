@@ -48,7 +48,7 @@ def pre_nic(good, model):
         frozenset: The greatest subset of `good` from which the NIC can only reach states within `good`.
     """
     while True:
-        kept = frozenset(state for state in good if all(next in good for _, next in model.nic_steps(state)))
+        kept = frozenset(state for state in good if all(next_state in good for _, next_state in model.nic_steps(state)))
         if kept == good:
             return good
         good = kept
@@ -68,7 +68,7 @@ def _fine(stmt, state, post, model):
             successor state is in `post`; `False` otherwise.
     """
     try:
-        return all(next in post for next in model.action(stmt, state))
+        return all(next_state in post for next_state in model.action(stmt, state))
     except RuleError:
         return False
 
