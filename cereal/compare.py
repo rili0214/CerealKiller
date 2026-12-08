@@ -11,8 +11,16 @@ from cereal.lang import parse
 from cereal.model import Model
 
 ACTIONS = ["{x} = 1", "{t} = send({x})", "wait({t})", "pass"]
-CONDS = ["True", "False", "maybe()", "done({t})", "not done({t})", "done({t}) and maybe()",
-         "done({t}) or done({u})", "not done({t}) and done({u})"]
+CONDS = [
+    "True",
+    "False",
+    "maybe()",
+    "done({t})",
+    "not done({t})",
+    "done({t}) and maybe()",
+    "done({t}) or done({u})",
+    "not done({t}) and done({u})",
+]
 
 
 def random_block(rng, depth=0):
@@ -58,13 +66,15 @@ def check(source, rng):
         state; ``agree`` is True if the tools agree for both postconditions.
     """
     prog = parse(source)
-    m = Model(prog)
-    runs = {s: explore(prog.body, s, m) for s in sorted(m.states)}
+    model = Model(prog)
+    runs = {state: explore(prog.body, state, model) for state in sorted(model.states)}
     agree = True
-    for post in (m.states, {s for s in runs if rng.random() < 0.5}):
-        fine = {s for s, (failure, finals) in runs.items() if failure is None and finals <= post}
-        agree = agree and wp(prog.body, post, m) == fine
-    failure, _ = runs[m.start]
+    for post in (model.states, {state for state in runs if rng.random() < 0.5}):
+        fine = {
+            state for state, (failure, finals) in runs.items() if failure is None and finals <= post
+        }
+        agree = agree and wp(prog.body, post, model) == fine
+    failure, _ = runs[model.start]
     return f"rule {failure.rule}" if failure else "SAFE", agree
 
 

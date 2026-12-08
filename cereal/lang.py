@@ -158,8 +158,8 @@ def parse(source):
     names = sorted(parser.kinds)
     return Program(
         body,
-        tuple(n for n in names if parser.kinds[n] == "token"),
-        tuple(n for n in names if parser.kinds[n] == "buffer"),
+        tuple(name for name in names if parser.kinds[name] == "token"),
+        tuple(name for name in names if parser.kinds[name] == "buffer"),
     )
 
 
@@ -203,7 +203,7 @@ class _Parser:
         Returns:
             tuple: A tuple of statements corresponding to the AST nodes, excluding Pass nodes.
         """
-        return tuple(self.stmt(n) for n in nodes if not isinstance(n, ast.Pass))
+        return tuple(self.stmt(node) for node in nodes if not isinstance(node, ast.Pass))
 
     def stmt(self, node):
         """Converts an AST node into a statement in the language.
@@ -271,7 +271,7 @@ class _Parser:
             return Cond("not", (self.cond(node.operand, used),))
         if isinstance(node, ast.BoolOp):
             op = "and" if isinstance(node.op, ast.And) else "or"
-            return Cond(op, tuple(self.cond(v, used) for v in node.values))
+            return Cond(op, tuple(self.cond(operand, used) for operand in node.values))
         _check_plain(node)
         return Cond("maybe")
 
