@@ -80,8 +80,8 @@ class Model:
                 Empty if no send is in flight.
         """
         return [
-            (t, self.update(state, t, "fin" + status[3:]))
-            for t, status in zip(self.tokens, state)
+            (token, self.update(state, token, "fin" + status[3:]))
+            for token, status in zip(self.tokens, state)
             if status.startswith("fly")
         ]
 
@@ -134,8 +134,8 @@ class Model:
             return {True, False}
         if condition.op == "done":
             return {not state[self.tokens.index(condition.args[0])].startswith("fly")}
-        parts = [self.values(c, state) for c in condition.args]
+        parts = [self.values(arg, state) for arg in condition.args]
         if condition.op == "not":
-            return {not v for v in parts[0]}
+            return {not value for value in parts[0]}
         combine = all if condition.op == "and" else any
         return {combine(choice) for choice in product(*parts)}
