@@ -37,9 +37,14 @@ def analyze(path, trace):
     if (model.start in wp(prog.body, model.states, model)) != (failure is None):
         raise RuntimeError(f"{path}: the checker and the explorer disagree")
     if failure is None:
-        return "SAFE", 0
-    run = ", ".join(str(label) for label, _ in failure.steps)
-    lines = [f"UNSAFE (rule {failure.rule}), run {run}"]
+        return "\033[32mSAFE\033[0m", 0 # Color SAFE green
+    run = ", ".join( # Italicize "NIC x"
+        f"\033[3m{s}\033[0m"
+        if (s := str(label))[:4] == "NIC " and len(s[4:]) == 1 and s[4:].islower()
+        else s
+        for label, _ in failure.steps
+    )
+    lines = [f"\033[31mUNSAFE\033[0m \033[1m(rule {failure.rule})\033[0m, run {run}"] # Color UNSAFE red
     if trace:
         lines += _trace(failure, model, source.split("\n"))
     return "\n".join(lines), 1
@@ -90,9 +95,12 @@ def main(argv=None):
     folder = args.path.is_dir()
     worst = 0
     for file in sorted(args.path.rglob("*.py")) if folder else [args.path]:
-        text, code = analyze(file, args.trace)
-        print(f"{file.as_posix()}: {text}" if folder else text)
-        worst = max(worst, code)
+      if folder and file == min(file.parent.glob("*.py")): # Print the name of the folder
+          print(f"\n\033[4m{file.parent.name.replace('_', ' ').title()}:\033[0m")
+      text, code = analyze(file, args.trace)
+      print(f"{file.stem.replace('_', ' ').title()}: {text}" if folder else text) # Example name
+      worst = max(worst, code)
+
     return worst
 
 
