@@ -69,8 +69,10 @@ def check(source, rng):
     model = Model(prog)
     runs = {state: explore(prog.body, state, model) for state in sorted(model.states)}
     agree = True
-    for post in (model.states, {s for s in runs if rng.random() < 0.5}):
-        fine = {s for s, (failure, finals) in runs.items() if failure is None and finals <= post}
+    for post in (model.states, {state for state in runs if rng.random() < 0.5}):
+        fine = {
+            state for state, (failure, finals) in runs.items() if failure is None and finals <= post
+        }
         agree = agree and wp(prog.body, post, model) == fine
     failure, _ = runs[model.start]
     return f"rule {failure.rule}" if failure else "SAFE", agree
