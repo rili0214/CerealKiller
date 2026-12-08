@@ -16,6 +16,18 @@ CONDS = ["True", "False", "maybe()", "done({t})", "not done({t})", "done({t}) an
 
 
 def random_block(rng, depth=0):
+    """Returns the lines of a random block of 1 to 4 statements.
+
+    Statements use the tokens t and u and the buffers x and y. Ifs and loops are only made
+    at depths 0 and 1, so blocks nest at most two levels deep.
+
+    Args:
+        rng: The random.Random to draw from.
+        depth: How deeply this block is nested.
+
+    Returns:
+        list: Source lines, with nested blocks indented by four spaces.
+    """
     lines = []
     for _ in range(rng.randint(1, 4)):
         t, u = rng.sample("tu", 2)
@@ -31,6 +43,20 @@ def random_block(rng, depth=0):
 
 
 def check(source, rng):
+    """Checks one program with both tools and tells whether they agree.
+
+    For every start state the explorer is run once. For two postconditions (all states, and a
+    random set), wp must be exactly the states from which the explorer finds no failure and
+    every final state is in the postcondition.
+
+    Args:
+        source: The program's source code.
+        rng: The random.Random used to pick the random postcondition.
+
+    Returns:
+        tuple: (verdict, agree). ``verdict`` is "SAFE" or "rule N" from the normal start
+        state; ``agree`` is True if the tools agree for both postconditions.
+    """
     prog = parse(source)
     m = Model(prog)
     runs = {s: explore(prog.body, s, m) for s in sorted(m.states)}
@@ -43,6 +69,16 @@ def check(source, rng):
 
 
 def main(argv=None):
+    """Compares the tools on random programs and prints the verdicts and mismatches.
+
+    Every program on which the tools disagree is printed.
+
+    Args:
+        argv: The command line arguments; None means sys.argv.
+
+    Returns:
+        int: 1 if any program had a mismatch, otherwise 0.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--n", type=int, default=2000, help="number of random programs")
     parser.add_argument("--seed", type=int, default=0)

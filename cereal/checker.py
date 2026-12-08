@@ -31,7 +31,9 @@ def wp(block, post, model):
         elif isinstance(stmt, While):
             post = _loop(stmt, post, model)
         else:
-            post = pre_nic(frozenset(state for state in model.states if _fine(stmt, state, post, model)), model)
+            post = pre_nic(
+                frozenset(state for state in model.states if _fine(stmt, state, post, model)), model
+            )
     return post
 
 
@@ -48,7 +50,11 @@ def pre_nic(good, model):
         frozenset: The greatest subset of `good` from which the NIC can only reach states within `good`.
     """
     while True:
-        kept = frozenset(state for state in good if all(next_state in good for _, next_state in model.nic_steps(state)))
+        kept = frozenset(
+            state
+            for state in good
+            if all(next_state in good for _, next_state in model.nic_steps(state))
+        )
         if kept == good:
             return good
         good = kept
@@ -89,7 +95,11 @@ def _test(cond, if_true, if_false, model):
         frozenset: The NIC-closed weakest precondition before evaluating `cond`.
     """
     after = {True: if_true, False: if_false}
-    good = frozenset(state for state in model.states if all(state in after[val] for val in model.values(cond, state)))
+    good = frozenset(
+        state
+        for state in model.states
+        if all(state in after[val] for val in model.values(cond, state))
+    )
     return pre_nic(good, model)
 
 
