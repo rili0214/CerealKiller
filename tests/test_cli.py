@@ -8,17 +8,25 @@ from cereal.cli import main
 
 EXAMPLES = Path(__file__).parents[1] / "examples"
 
+# Remove extraneous bash escape codes that prettify CLI output
+def plain(text):
+    for code in ("\033[0m", "\033[1m", "\033[3m", "\033[4m", "\033[31m", "\033[32m"):
+        text = text.replace(code, "")
+    return text
 
 def test_examples(capsys):
     assert main([str(EXAMPLES)]) == 1
-    assert capsys.readouterr().out.splitlines() == [
-        f"{path.as_posix()}: {path.with_suffix('.expected').read_text().strip()}"
-        for path in sorted(EXAMPLES.rglob("*.py"))]
+    expected = []
+    for path in sorted(EXAMPLES.rglob("*.py")):
+        if path == min(path.parent.glob("*.py")):
+            expected += ["", f"{path.parent.name.replace('_', ' ').title()}:"]
+        expected.append(f"{path.stem.replace('_', ' ').title()}: {path.with_suffix('.expected').read_text().strip()}")
+    assert plain(capsys.readouterr().out).splitlines() == expected
 
 
 def test_trace(capsys):
     assert main([str(EXAMPLES / "extra/nic_before_test.py"), "--trace"]) == 1
-    assert capsys.readouterr().out.splitlines() == [
+    assert plain(capsys.readouterr().out).splitlines() == [
         "UNSAFE (rule 2), run 1, NIC t, 2, 3, 4",
         "0. start -> t=idle u=idle",
         "1. line 1: t = send(x) -> t=fly(x) u=idle",
@@ -39,7 +47,7 @@ def test_exit_codes(tmp_path, capsys, content, code, answer):
     file = tmp_path / "a.py"
     file.write_bytes(content)
     assert main([str(file)]) == code
-    assert capsys.readouterr().out.startswith(answer)
+    assert plain(capsys.readouterr().out).startswith(answer)
 
 
 def test_missing_file(tmp_path):
