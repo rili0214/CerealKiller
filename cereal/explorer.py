@@ -17,19 +17,19 @@ class Failure(NamedTuple):
     steps: list
 
 
-def explore(block, start, m):
+def explore(block, start, model):
     first = (block, start)
     parent = {first: None}
     queue = deque([first])
     finals = set()
     while queue:
         config = queue.popleft()
-        rest, s = config
+        rest, state = config
         if not rest:
-            finals.add(s)
+            finals.add(state)
             continue
         try:
-            steps = _steps(rest, s, m)
+            steps = _steps(rest, state, model)
         except RuleError as err:
             path = _path(parent, config) + [(rest[0].line, None)]
             return Failure(err.rule_num, str(err), path), finals
@@ -40,18 +40,18 @@ def explore(block, start, m):
     return None, finals
 
 
-def _steps(rest, s, m):
+def _steps(rest, state, model):
     stmt, later = rest[0], rest[1:]
     if isinstance(stmt, (If, While)):
         if isinstance(stmt, If):
             branch = {True: stmt.then + later, False: stmt.orelse + later}
         else:
             branch = {True: stmt.body + rest, False: later}
-        values = m.values(stmt.cond, s)
-        steps = [(stmt.line, (branch[v], s)) for v in (True, False) if v in values]
+        values = model.values(stmt.cond, state)
+        steps = [(stmt.line, (branch[value], state)) for value in (True, False) if value in values]
     else:
-        steps = [(stmt.line, (later, n)) for n in m.action(stmt, s)]
-    return steps + [(f"NIC {t}", (rest, n)) for t, n in m.nic_steps(s)]
+        steps = [(stmt.line, (later, next_action)) for next_action in model.action(stmt, state)]
+    return steps + [(f"NIC {t}", (rest, next_step)) for t, next_step in model.nic_steps(state)]
 
 
 def _path(parent, config):
