@@ -72,9 +72,9 @@ def _steps(rest, state, model):
     """Returns all successor transitions from a non-empty continuation `rest` in state `state`.
 
     Emits program successors before NIC successors: `If` and `While` yield one successor
-    per outcome in `model.values(stmt.cond, state)` => (`True` before `False`) with `state` unchanged;
-    atomic actions step via `model.action(stmt, state)` => (a blocked `Wait` has no program
-    successors); NIC steps follow in token name order with `rest` unchanged.
+    per outcome in `model.values(stmt.cond, state)` => (`True` before `False`) with `state`
+    unchanged; atomic actions step via `model.action(stmt, state)` => (a blocked `Wait` has
+    no program successors); NIC steps follow in token name order with `rest` unchanged.
 
     Args:
         rest: A non-empty tuple of remaining AST statements.
@@ -95,10 +95,14 @@ def _steps(rest, state, model):
         else:
             branch = {True: stmt.body + rest, False: later}
         values = model.values(stmt.cond, state)
-        steps = [(stmt.line, (branch[value], state)) for value in (True, False) if value in values]
+        steps = [
+            (stmt.line, (branch[value], state)) for value in (True, False) if value in values
+        ]
     else:
         steps = [(stmt.line, (later, next_action)) for next_action in model.action(stmt, state)]
-    return steps + [(f"NIC {token}", (rest, next_step)) for token, next_step in model.nic_steps(state)]
+    return steps + [
+        (f"NIC {token}", (rest, next_step)) for token, next_step in model.nic_steps(state)
+    ]
 
 
 def _path(parent, config):

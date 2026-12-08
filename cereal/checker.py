@@ -1,8 +1,8 @@
 """Checker: weakest preconditions, computed backwards over sets of states.
 
-wp(block, post, model) holds the states from which block cannot go wrong and every finished run ends
-in post. pre_nic(good, model) holds the states from which the NIC can only reach states in good. A loop
-takes the greatest fixpoint: it shrinks from all states until nothing changes.
+wp(block, post, model) holds the states from which block cannot go wrong and every finished run
+ends in post. pre_nic(good, model) holds the states from which the NIC can only reach states in
+good. A loop takes the greatest fixpoint: it shrinks from all states until nothing changes.
 
 Strictly, wp is the weakest liberal precondition made strict about errors: runs that block
 forever or never end are not errors, which is why loops take the greatest fixpoint.
@@ -15,7 +15,8 @@ from cereal.model import RuleError
 def wp(block, post, model):
     """Computes the weakest precondition of a statement block over the states of `model`.
 
-    Walks `block` backwards by structural recursion, one case per construct (`If`, `While`, and atomic actions).
+    Walks `block` backwards by structural recursion, one case per construct (`If`, `While`,
+    and atomic actions).
 
     Args:
         block: A tuple of AST statements to analyze.
@@ -23,7 +24,8 @@ def wp(block, post, model):
         model: The model fixing the state space and one-step semantics.
 
     Returns:
-        frozenset: The set of states from which `block` cannot go wrong and every finished run ends in `post`.
+        frozenset: The set of states from which `block` cannot go wrong and every finished
+            run ends in `post`.
     """
     for stmt in reversed(block):
         if isinstance(stmt, If):
@@ -32,7 +34,8 @@ def wp(block, post, model):
             post = _loop(stmt, post, model)
         else:
             post = pre_nic(
-                frozenset(state for state in model.states if _fine(stmt, state, post, model)), model
+                frozenset(state for state in model.states if _fine(stmt, state, post, model)),
+                model,
             )
     return post
 
@@ -47,7 +50,8 @@ def pre_nic(good, model):
         model: The model fixing the state space and one-step semantics.
 
     Returns:
-        frozenset: The greatest subset of `good` from which the NIC can only reach states within `good`.
+        frozenset: The greatest subset of `good` from which the NIC can only reach states
+            within `good`.
     """
     while True:
         kept = frozenset(
