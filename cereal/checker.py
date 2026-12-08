@@ -117,8 +117,8 @@ def _loop(stmt, post, model):
     Returns:
         frozenset: The greatest fixpoint loop invariant state set before `stmt`.
     """
-    inv, old = model.states, None
-    while inv != old:
-        old = inv
-        inv = _test(stmt.cond, wp(stmt.body, old, model), post, model)
-    return inv
+    invariant, previous = model.states, None
+    while invariant != previous:
+        previous = invariant
+        invariant = _test(stmt.cond, wp(stmt.body, previous, model), post, model)
+    return invariant
